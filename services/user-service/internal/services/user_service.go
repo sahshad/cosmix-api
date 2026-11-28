@@ -6,13 +6,12 @@ import (
 	"time"
 
 	"user-service/internal/dto"
+	"user-service/internal/mapper"
 	"user-service/internal/models"
 	"user-service/internal/repositories"
 
 	"cosmix/shared/core/eventbus"
 	"cosmix/shared/core/rabbitmq"
-	"cosmix/shared/core/utils"
-
 	authEvents "cosmix/shared/events/auth"
 	userEvents "cosmix/shared/events/user"
 
@@ -187,27 +186,5 @@ func (svc *UserService) isFollowing(ctx context.Context, viewerID uuid.UUID, tar
 }
 
 func (svc *UserService) toResponse(profile *models.User, isFollowing bool) *dto.UserProfileResponse {
-	return &dto.UserProfileResponse{
-		User: dto.UserResponse{
-			UserID:         profile.UserID,
-			DisplayName:    profile.DisplayName,
-			Username:       profile.Username,
-			Email:          profile.Email,
-			IsPrivate:      profile.IsPrivate,
-			IsVerified:     profile.IsVerified,
-			IsActive:       profile.IsActive,
-			DateOfBirth:    utils.FormatPtr(profile.DateOfBirth),
-			AvatarURL:      profile.AvatarURL,
-			CoverImageURL:  profile.CoverImageURL,
-			Website:        profile.Website,
-			Location:       profile.Location,
-			Bio:            profile.Bio,
-			LastSeenAt:     utils.FormatPtrOptional(profile.LastSeenAt),
-			FollowersCount: profile.FollowersCount,
-			FollowingCount: profile.FollowingCount,
-			IsFollowing:    isFollowing,
-			CreatedAt:      utils.Format(profile.CreatedAt),
-			UpdatedAt:      utils.FormatPtr(profile.UpdatedAt),
-		},
-	}
+	return mapper.UserProfileResponseFromModel(profile, isFollowing)
 }

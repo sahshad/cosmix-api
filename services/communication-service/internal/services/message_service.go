@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"communication-service/internal/dto"
+	"communication-service/internal/mapper"
 	"communication-service/internal/models"
 	"communication-service/internal/repositories"
 
@@ -189,16 +190,7 @@ func (svc *MessageService) GetReadReceipts(ctx context.Context, conversationID u
 
 	result := make([]dto.MessageReadReceipt, 0, len(receipts))
 	for i := range receipts {
-		result = append(result, dto.MessageReadReceipt{
-			User: dto.User{
-				ID:          receipts[i].User.UserID,
-				Username:    receipts[i].User.Username,
-				DisplayName: receipts[i].User.DisplayName,
-				AvatarURL:   utils.Deref(receipts[i].User.AvatarURL),
-				IsVerified:  receipts[i].User.IsVerified,
-			},
-			ReadAt: utils.Format(receipts[i].ReadAt),
-		})
+		result = append(result, mapper.MessageReadReceiptFromModel(&receipts[i]))
 	}
 
 	return &dto.MessageReadReceiptListResponse{Receipts: result}, nil

@@ -8,6 +8,7 @@ import (
 	"cosmix/shared/core/utils"
 
 	"notification-service/internal/dto"
+	"notification-service/internal/mapper"
 	"notification-service/internal/models"
 
 	"github.com/google/uuid"
@@ -52,26 +53,7 @@ func (repo *NotificationRepository) GetUserNotifications(ctx context.Context, us
 
 	totalPages := pagination.TotalPages(totalCount, params.Limit)
 
-	notificationList := utils.Map(notifications, func(n models.Notification) dto.NotificationList {
-		return dto.NotificationList{
-			ID:               n.ID,
-			UserID:           n.UserID,
-			ActorID:          n.ActorID,
-			ActorUsername:    n.ActorUsername,
-			ActorDisplayName: n.ActorDisplayName,
-			ActorAvatarURL:   n.ActorAvatarURL,
-			Type:             n.Type,
-			EntityID:         n.EntityID,
-			EntityType:       n.EntityType,
-			Title:            n.Title,
-			Body:             n.Body,
-			ImageURL:         n.ImageURL,
-			ActionURL:        n.ActionURL,
-			IsRead:           n.IsRead,
-			ReadAt:           utils.FormatPtrOptional(n.ReadAt),
-			CreatedAt:        utils.Format(n.CreatedAt),
-		}
-	})
+	notificationList := utils.Map(notifications, mapper.NotificationFromModel)
 
 	return &dto.UserNotificationsResponse{Notifications: notificationList, Pagination: pagination.Response{
 		Page:       params.Page,

@@ -6,6 +6,7 @@ import (
 	"cosmix/shared/core/pagination"
 
 	"communication-service/internal/dto"
+	"communication-service/internal/mapper"
 	"communication-service/internal/models"
 
 	"github.com/google/uuid"
@@ -86,12 +87,12 @@ func (repo *MessageRepository) ListByConversation(ctx context.Context, conversat
 
 	messageList := make([]dto.Message, 0, len(messages))
 	for i := range messages {
-		messageList = append(messageList, *messageDTO(&messages[i]))
+		messageList = append(messageList, *mapper.MessageFromModel(&messages[i]))
 	}
 
 	return &dto.MessageListResponse{
 		Messages:   messageList,
-		Pagination: paginationResponse(totalCount, params),
+		Pagination: mapper.PaginationResponse(totalCount, params),
 	}, nil
 }
 

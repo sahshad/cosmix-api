@@ -6,15 +6,14 @@ import (
 	"time"
 
 	"auth-service/internal/dto"
+	"auth-service/internal/mapper"
 	"auth-service/internal/models"
 	"auth-service/internal/repositories"
 	"auth-service/internal/utils"
 
+	appErr "cosmix/shared/core/errors"
 	"cosmix/shared/core/eventbus"
 	"cosmix/shared/core/rabbitmq"
-	sharedutils "cosmix/shared/core/utils"
-
-	appErr "cosmix/shared/core/errors"
 	authEvents "cosmix/shared/events/auth"
 
 	"github.com/google/uuid"
@@ -220,14 +219,7 @@ func (svc *AuthUserService) Login(ctx context.Context, input dto.LoginDTO) (*dto
 	return &dto.LoginResponseDTO{
 		AccessToken:  access,
 		RefreshToken: refresh,
-		AuthUser: &dto.AuthUserDTO{
-			Email:         authUser.Email,
-			IsActive:      authUser.IsActive,
-			EmailVerified: authUser.EmailVerified,
-			LastLoginAt:   sharedutils.FormatPtr(authUser.LastLoginAt),
-			CreatedAt:     sharedutils.Format(authUser.CreatedAt),
-			UpdatedAt:     sharedutils.FormatPtr(authUser.UpdatedAt),
-		},
+		AuthUser:     mapper.AuthUserToLoginDTO(authUser),
 	}, nil
 }
 

@@ -3,10 +3,10 @@ package grpc
 import (
 	"context"
 
-	"auth-service/internal/dto"
 	"auth-service/internal/services"
 
 	authpb "auth-service/internal/grpc/generated"
+	grpcmapper "auth-service/internal/grpc/mapper"
 
 	"github.com/google/uuid"
 )
@@ -27,11 +27,7 @@ func NewAuthServer(
 func (srv *AuthServer) Register(ctx context.Context, req *authpb.RegisterRequest) (*authpb.RegisterResponse, error) {
 	user, err := srv.authService.Register(
 		ctx,
-		dto.RegisterDTO{
-			DisplayName: req.DisplayName,
-			Email:       req.Email,
-			Password:    req.Password,
-		},
+		*grpcmapper.RegisterRequestFromProto(req),
 	)
 	if err != nil {
 		return nil, err
@@ -45,11 +41,7 @@ func (srv *AuthServer) Register(ctx context.Context, req *authpb.RegisterRequest
 func (srv *AuthServer) VerifyEmail(ctx context.Context, req *authpb.VerifyEmailRequest) (*authpb.VerifyEmailResponse, error) {
 	err := srv.authService.VerifyEmail(
 		ctx,
-		dto.VerifyEmailDTO{
-			Token:    req.Token,
-			Email:    req.Email,
-			Password: req.Password,
-		},
+		*grpcmapper.VerifyEmailRequestFromProto(req),
 	)
 	if err != nil {
 		return nil, err
@@ -63,10 +55,7 @@ func (srv *AuthServer) VerifyEmail(ctx context.Context, req *authpb.VerifyEmailR
 func (srv *AuthServer) Login(ctx context.Context, req *authpb.LoginRequest) (*authpb.LoginResponse, error) {
 	result, err := srv.authService.Login(
 		ctx,
-		dto.LoginDTO{
-			Email:    req.Email,
-			Password: req.Password,
-		},
+		*grpcmapper.LoginRequestFromProto(req),
 	)
 	if err != nil {
 		return nil, err
@@ -77,16 +66,7 @@ func (srv *AuthServer) Login(ctx context.Context, req *authpb.LoginRequest) (*au
 		RefreshToken: result.RefreshToken,
 	}
 
-	if result.AuthUser != nil {
-		resp.User = &authpb.AuthUser{
-			Email:         result.AuthUser.Email,
-			IsActive:      result.AuthUser.IsActive,
-			EmailVerified: result.AuthUser.EmailVerified,
-			LastLoginAt:   result.AuthUser.LastLoginAt,
-			CreatedAt:     result.AuthUser.CreatedAt,
-			UpdatedAt:     result.AuthUser.UpdatedAt,
-		}
-	}
+	resp.User = grpcmapper.AuthUserToProto(result.AuthUser)
 
 	return resp, nil
 }
@@ -138,10 +118,7 @@ func (srv *AuthServer) ForgotPassword(ctx context.Context, req *authpb.ForgotPas
 }
 
 func (srv *AuthServer) ResetPassword(ctx context.Context, req *authpb.ResetPasswordRequest) (*authpb.ResetPasswordResponse, error) {
-	err := srv.authService.ResetPassword(ctx, dto.ResetPasswordDTO{
-		Token:       req.Token,
-		NewPassword: req.NewPassword,
-	})
+	err := srv.authService.ResetPassword(ctx, *grpcmapper.ResetPasswordRequestFromProto(req))
 	if err != nil {
 		return nil, err
 	}

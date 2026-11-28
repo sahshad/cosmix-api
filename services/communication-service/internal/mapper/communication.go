@@ -1,4 +1,4 @@
-package repositories
+package mapper
 
 import (
 	"cosmix/shared/core/pagination"
@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func userDTO(user *models.CommunicationUser) dto.User {
+func UserFromModel(user *models.CommunicationUser) dto.User {
 	return dto.User{
 		ID:          user.UserID,
 		Username:    user.Username,
@@ -20,7 +20,7 @@ func userDTO(user *models.CommunicationUser) dto.User {
 	}
 }
 
-func participantDTO(participant *models.ConversationParticipant) dto.Participant {
+func ParticipantFromModel(participant *models.ConversationParticipant) dto.Participant {
 	return dto.Participant{
 		ID:          participant.UserID,
 		Username:    participant.User.Username,
@@ -32,7 +32,7 @@ func participantDTO(participant *models.ConversationParticipant) dto.Participant
 	}
 }
 
-func messageDTO(message *models.Message) *dto.Message {
+func MessageFromModel(message *models.Message) *dto.Message {
 	return &dto.Message{
 		ID:             message.ID,
 		ConversationID: message.ConversationID,
@@ -40,24 +40,23 @@ func messageDTO(message *models.Message) *dto.Message {
 		Content:        message.Content,
 		CreatedAt:      utils.Format(message.CreatedAt),
 		UpdatedAt:      utils.FormatPtr(message.UpdatedAt),
-		Sender:         userDTO(&message.Sender),
+		Sender:         UserFromModel(&message.Sender),
 	}
 }
 
-func messageReadReceiptDTO(receipt *models.MessageReadReceipt) dto.MessageReadReceipt {
+func MessageReadReceiptFromModel(receipt *models.MessageReadReceipt) dto.MessageReadReceipt {
 	return dto.MessageReadReceipt{
-		User:   userDTO(&receipt.User),
+		User:   UserFromModel(&receipt.User),
 		ReadAt: utils.Format(receipt.ReadAt),
 	}
 }
 
-func conversationDTO(conversation *models.Conversation, unreadCount uint, userID uuid.UUID) *dto.Conversation {
+func ConversationFromModel(conversation *models.Conversation, unreadCount uint, userID uuid.UUID) *dto.Conversation {
 	participants := make([]dto.Participant, 0, len(conversation.Participants))
 	currentUserRole := ""
 
 	for i := range conversation.Participants {
-		participants = append(participants, participantDTO(&conversation.Participants[i]))
-
+		participants = append(participants, ParticipantFromModel(&conversation.Participants[i]))
 		if conversation.Participants[i].UserID == userID {
 			currentUserRole = conversation.Participants[i].Role
 		}
@@ -77,19 +76,17 @@ func conversationDTO(conversation *models.Conversation, unreadCount uint, userID
 	}
 
 	if conversation.LastMessage != nil {
-		result.LastMessage = messageDTO(conversation.LastMessage)
+		result.LastMessage = MessageFromModel(conversation.LastMessage)
 	}
 
 	return result
 }
 
-func paginationResponse(totalCount int64, params pagination.Request) pagination.Response {
-	totalPages := pagination.TotalPages(totalCount, params.Limit)
-
+func PaginationResponse(totalCount int64, params pagination.Request) pagination.Response {
 	return pagination.Response{
 		TotalCount: totalCount,
 		Page:       params.Page,
 		Limit:      params.Limit,
-		TotalPages: totalPages,
+		TotalPages: pagination.TotalPages(totalCount, params.Limit),
 	}
 }

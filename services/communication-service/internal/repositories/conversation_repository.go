@@ -6,6 +6,7 @@ import (
 	"cosmix/shared/core/pagination"
 
 	"communication-service/internal/dto"
+	"communication-service/internal/mapper"
 	"communication-service/internal/models"
 
 	"github.com/google/uuid"
@@ -103,7 +104,7 @@ func (repo *ConversationRepository) GetForUser(ctx context.Context, conversation
 		return nil, err
 	}
 
-	return conversationDTO(&conversation, unreadCount, userID), nil
+	return mapper.ConversationFromModel(&conversation, unreadCount, userID), nil
 }
 
 func (repo *ConversationRepository) ListForUser(ctx context.Context, userID uuid.UUID, params pagination.Request) (*dto.ConversationListResponse, error) {
@@ -146,12 +147,12 @@ func (repo *ConversationRepository) ListForUser(ctx context.Context, userID uuid
 
 	conversationList := make([]dto.Conversation, 0, len(conversations))
 	for i := range conversations {
-		conversationList = append(conversationList, *conversationDTO(&conversations[i], unreadCounts[conversations[i].ID], userID))
+		conversationList = append(conversationList, *mapper.ConversationFromModel(&conversations[i], unreadCounts[conversations[i].ID], userID))
 	}
 
 	return &dto.ConversationListResponse{
 		Conversations: conversationList,
-		Pagination:    paginationResponse(totalCount, params),
+		Pagination:    mapper.PaginationResponse(totalCount, params),
 	}, nil
 }
 

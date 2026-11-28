@@ -3,12 +3,11 @@ package grpc
 import (
 	"context"
 
-	"communication-service/internal/dto"
 	"communication-service/internal/services"
 
 	communicationpb "communication-service/internal/grpc/generated"
+	grpcmapper "communication-service/internal/grpc/mapper"
 	apperrors "cosmix/shared/core/errors"
-	"cosmix/shared/core/pagination"
 	"cosmix/shared/core/utils"
 
 	"github.com/google/uuid"
@@ -48,7 +47,7 @@ func (srv *CommunicationServer) CreateDirectConversation(ctx context.Context, re
 	}
 
 	return &communicationpb.ConversationResponse{
-		Conversation: toPbConversation(conversation),
+		Conversation: grpcmapper.ConversationToProto(conversation),
 	}, nil
 }
 
@@ -69,7 +68,7 @@ func (srv *CommunicationServer) CreateGroupConversation(ctx context.Context, req
 	}
 
 	return &communicationpb.ConversationResponse{
-		Conversation: toPbConversation(conversation),
+		Conversation: grpcmapper.ConversationToProto(conversation),
 	}, nil
 }
 
@@ -90,7 +89,7 @@ func (srv *CommunicationServer) UpdateGroupConversation(ctx context.Context, req
 	}
 
 	return &communicationpb.ConversationResponse{
-		Conversation: toPbConversation(conversation),
+		Conversation: grpcmapper.ConversationToProto(conversation),
 	}, nil
 }
 
@@ -116,7 +115,7 @@ func (srv *CommunicationServer) AddGroupParticipants(ctx context.Context, req *c
 	}
 
 	return &communicationpb.ConversationResponse{
-		Conversation: toPbConversation(conversation),
+		Conversation: grpcmapper.ConversationToProto(conversation),
 	}, nil
 }
 
@@ -151,22 +150,14 @@ func (srv *CommunicationServer) GetConversations(ctx context.Context, req *commu
 		return nil, err
 	}
 
-	params := normalizePagination(req.Page, req.Limit)
+	params := grpcmapper.PaginationRequestFromProto(req.Page, req.Limit)
 
 	result, err := srv.conversationService.List(ctx, userID, params)
 	if err != nil {
 		return nil, err
 	}
 
-	conversations := make([]*communicationpb.Conversation, 0, len(result.Conversations))
-	for i := range result.Conversations {
-		conversations = append(conversations, toPbConversation(&result.Conversations[i]))
-	}
-
-	return &communicationpb.ConversationListResponse{
-		Conversations: conversations,
-		Pagination:    toPbPagination(result.Pagination),
-	}, nil
+	return grpcmapper.ConversationListResponseToProto(result), nil
 }
 
 func (srv *CommunicationServer) GetConversation(ctx context.Context, req *communicationpb.GetConversationRequest) (*communicationpb.ConversationResponse, error) {
@@ -186,7 +177,7 @@ func (srv *CommunicationServer) GetConversation(ctx context.Context, req *commun
 	}
 
 	return &communicationpb.ConversationResponse{
-		Conversation: toPbConversation(conversation),
+		Conversation: grpcmapper.ConversationToProto(conversation),
 	}, nil
 }
 
@@ -201,22 +192,14 @@ func (srv *CommunicationServer) GetMessages(ctx context.Context, req *communicat
 		return nil, err
 	}
 
-	params := normalizePagination(req.Page, req.Limit)
+	params := grpcmapper.PaginationRequestFromProto(req.Page, req.Limit)
 
 	result, err := srv.messageService.List(ctx, conversationID, userID, params)
 	if err != nil {
 		return nil, err
 	}
 
-	messages := make([]*communicationpb.Message, 0, len(result.Messages))
-	for i := range result.Messages {
-		messages = append(messages, toPbMessage(&result.Messages[i]))
-	}
-
-	return &communicationpb.MessageListResponse{
-		Messages:   messages,
-		Pagination: toPbPagination(result.Pagination),
-	}, nil
+	return grpcmapper.MessageListResponseToProto(result), nil
 }
 
 func (srv *CommunicationServer) SendMessage(ctx context.Context, req *communicationpb.SendMessageRequest) (*communicationpb.MessageResponse, error) {
@@ -236,7 +219,7 @@ func (srv *CommunicationServer) SendMessage(ctx context.Context, req *communicat
 	}
 
 	return &communicationpb.MessageResponse{
-		Message: toPbMessage(message),
+		Message: grpcmapper.MessageToProto(message),
 	}, nil
 }
 
@@ -306,14 +289,7 @@ func (srv *CommunicationServer) GetMessageReadReceipts(ctx context.Context, req 
 		return nil, err
 	}
 
-	receipts := make([]*communicationpb.MessageReadReceipt, 0, len(result.Receipts))
-	for i := range result.Receipts {
-		receipts = append(receipts, toPbMessageReadReceipt(&result.Receipts[i]))
-	}
-
-	return &communicationpb.MessageReadReceiptListResponse{
-		Receipts: receipts,
-	}, nil
+	return grpcmapper.MessageReadReceiptListResponseToProto(result), nil
 }
 
 func (srv *CommunicationServer) GetUnreadCount(ctx context.Context, req *communicationpb.GetUnreadCountRequest) (*communicationpb.GetUnreadCountResponse, error) {
@@ -348,90 +324,4 @@ func parseUUIDs(values []string, field string) ([]uuid.UUID, error) {
 	}
 
 	return ids, nil
-}
-
-func normalizePagination(page uint32, limit uint32) pagination.Request {
-	page, limit = pagination.Normalize(page, limit, 20, 100)
-
-	return pagination.Request{
-		Page:  int64(page),
-		Limit: int64(limit),
-	}
-}
-
-func toPbUser(user *dto.User) *communicationpb.User {
-	return &communicationpb.User{
-		Id:          user.ID.String(),
-		Username:    user.Username,
-		DisplayName: user.DisplayName,
-		AvatarUrl:   user.AvatarURL,
-		IsVerified:  user.IsVerified,
-	}
-}
-
-func toPbParticipant(participant *dto.Participant) *communicationpb.ConversationParticipant {
-	return &communicationpb.ConversationParticipant{
-		Id:          participant.ID.String(),
-		Username:    participant.Username,
-		DisplayName: participant.DisplayName,
-		AvatarUrl:   participant.AvatarURL,
-		IsVerified:  participant.IsVerified,
-		Role:        participant.Role,
-		JoinedAt:    participant.JoinedAt,
-	}
-}
-
-func toPbMessage(message *dto.Message) *communicationpb.Message {
-	return &communicationpb.Message{
-		Id:             message.ID.String(),
-		ConversationId: message.ConversationID.String(),
-		SenderId:       message.SenderID.String(),
-		Content:        message.Content,
-		CreatedAt:      message.CreatedAt,
-		UpdatedAt:      message.UpdatedAt,
-		Sender:         toPbUser(&message.Sender),
-		ReadCount:      uint32(message.ReadCount),
-	}
-}
-
-func toPbMessageReadReceipt(receipt *dto.MessageReadReceipt) *communicationpb.MessageReadReceipt {
-	return &communicationpb.MessageReadReceipt{
-		User:   toPbUser(&receipt.User),
-		ReadAt: receipt.ReadAt,
-	}
-}
-
-func toPbConversation(conversation *dto.Conversation) *communicationpb.Conversation {
-	participants := make([]*communicationpb.ConversationParticipant, 0, len(conversation.Participants))
-	for i := range conversation.Participants {
-		participants = append(participants, toPbParticipant(&conversation.Participants[i]))
-	}
-
-	result := &communicationpb.Conversation{
-		Id:              conversation.ID.String(),
-		Type:            conversation.Type,
-		Name:            conversation.Name,
-		AvatarUrl:       conversation.AvatarURL,
-		CreatedBy:       conversation.CreatedBy.String(),
-		CreatedAt:       conversation.CreatedAt,
-		UpdatedAt:       conversation.UpdatedAt,
-		Participants:    participants,
-		UnreadCount:     uint32(conversation.UnreadCount),
-		CurrentUserRole: conversation.CurrentUserRole,
-	}
-
-	if conversation.LastMessage != nil {
-		result.LastMessage = toPbMessage(conversation.LastMessage)
-	}
-
-	return result
-}
-
-func toPbPagination(p pagination.Response) *communicationpb.Pagination {
-	return &communicationpb.Pagination{
-		TotalCount: uint32(p.TotalCount),
-		Page:       uint32(p.Page),
-		Limit:      uint32(p.Limit),
-		TotalPages: uint32(p.TotalPages),
-	}
 }

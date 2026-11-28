@@ -3,12 +3,10 @@ package grpc
 import (
 	"context"
 
-	"notification-service/internal/dto"
 	"notification-service/internal/services"
 
-	"cosmix/shared/core/pagination"
-
 	notificationpb "notification-service/internal/grpc/generated"
+	grpcmapper "notification-service/internal/grpc/mapper"
 
 	"github.com/google/uuid"
 )
@@ -41,32 +39,13 @@ func (srv *NotificationServer) GetUserNotifications(ctx context.Context, req *no
 	result, err := srv.notificationService.GetUserNotifications(
 		ctx,
 		userID,
-		pagination.Request{
-			Page:  int64(req.Page),
-			Limit: int64(req.Limit),
-		},
+		grpcmapper.PaginationRequestFromProto(req.Page, req.Limit),
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	response := &notificationpb.UserNotificationsResponse{
-		Pagination: &notificationpb.Pagination{
-			TotalCount: uint32(result.Pagination.TotalCount),
-			Page:       uint32(result.Pagination.Page),
-			Limit:      uint32(result.Pagination.Limit),
-			TotalPages: uint32(result.Pagination.TotalPages),
-		},
-	}
-
-	for _, item := range result.Notifications {
-		response.Notifications = append(
-			response.Notifications,
-			mapNotification(item),
-		)
-	}
-
-	return response, nil
+	return grpcmapper.UserNotificationsResponseToProto(result), nil
 }
 
 func (srv *NotificationServer) GetUnreadCount(ctx context.Context, req *notificationpb.GetUnreadCountRequest) (*notificationpb.GetUnreadCountResponse, error) {
@@ -100,35 +79,4 @@ func (srv *NotificationServer) MarkAllAsRead(ctx context.Context, req *notificat
 		Success: true,
 		Count:   uint32(count),
 	}, nil
-}
-
-func mapNotification(item dto.NotificationList) *notificationpb.Notification {
-	var actorID string
-	if item.ActorID != nil {
-		actorID = item.ActorID.String()
-	}
-
-	var entityID string
-	if item.EntityID != nil {
-		entityID = item.EntityID.String()
-	}
-
-	return &notificationpb.Notification{
-		Id:               item.ID.String(),
-		UserId:           item.UserID.String(),
-		ActorId:          &actorID,
-		ActorUsername:    item.ActorUsername,
-		ActorDisplayName: item.ActorDisplayName,
-		ActorAvatarUrl:   item.ActorAvatarURL,
-		Type:             item.Type,
-		EntityId:         &entityID,
-		EntityType:       item.EntityType,
-		Title:            item.Title,
-		Body:             item.Body,
-		ImageUrl:         item.ImageURL,
-		ActionUrl:        item.ActionURL,
-		IsRead:           item.IsRead,
-		ReadAt:           item.ReadAt,
-		CreatedAt:        item.CreatedAt,
-	}
 }

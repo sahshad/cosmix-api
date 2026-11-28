@@ -3,12 +3,12 @@ package grpc
 import (
 	"context"
 
-	"user-service/internal/dto"
 	"user-service/internal/services"
 
 	appErr "cosmix/shared/core/errors"
 	"cosmix/shared/core/utils"
 	userpb "user-service/internal/grpc/generated"
+	grpcmapper "user-service/internal/grpc/mapper"
 
 	"github.com/google/uuid"
 )
@@ -47,7 +47,7 @@ func (srv *UserServer) GetProfile(ctx context.Context, req *userpb.GetProfileReq
 	}
 
 	return &userpb.UserProfileResponse{
-		User: mapUser(profile.User),
+		User: grpcmapper.UserToProto(profile.User),
 	}, nil
 }
 
@@ -63,7 +63,7 @@ func (srv *UserServer) GetProfileByUsername(ctx context.Context, req *userpb.Get
 	}
 
 	return &userpb.UserProfileResponse{
-		User: mapUser(profile.User),
+		User: grpcmapper.UserToProto(profile.User),
 	}, nil
 }
 
@@ -76,23 +76,14 @@ func (srv *UserServer) UpdateProfile(ctx context.Context, req *userpb.UpdateProf
 	profile, err := srv.userService.UpdateProfile(
 		ctx,
 		userId,
-		dto.UpdateProfileDTO{
-			DisplayName:   req.DisplayName,
-			Username:      req.Username,
-			DateOfBirth:   req.DateOfBirth,
-			AvatarURL:     req.AvatarUrl,
-			CoverImageURL: req.CoverImageUrl,
-			Website:       req.Website,
-			Location:      req.Location,
-			Bio:           req.Bio,
-		},
+		*grpcmapper.UpdateProfileRequestFromProto(req),
 	)
 	if err != nil {
 		return nil, err
 	}
 
 	return &userpb.UserProfileResponse{
-		User: mapUser(profile.User),
+		User: grpcmapper.UserToProto(profile.User),
 	}, nil
 }
 
@@ -183,33 +174,9 @@ func (srv *UserServer) listFollowUsers(
 	response := &userpb.UserListResponse{Users: make([]*userpb.User, 0, len(userIDs))}
 	for _, id := range userIDs {
 		if user, ok := usersByID[id]; ok {
-			response.Users = append(response.Users, mapUser(user))
+			response.Users = append(response.Users, grpcmapper.UserToProto(user))
 		}
 	}
 
 	return response, nil
-}
-
-func mapUser(user dto.UserResponse) *userpb.User {
-	return &userpb.User{
-		Id:             user.UserID.String(),
-		DisplayName:    user.DisplayName,
-		Username:       user.Username,
-		Email:          user.Email,
-		IsPrivate:      user.IsPrivate,
-		IsVerified:     user.IsVerified,
-		IsActive:       user.IsActive,
-		DateOfBirth:    user.DateOfBirth,
-		AvatarUrl:      user.AvatarURL,
-		CoverImageUrl:  user.CoverImageURL,
-		Website:        user.Website,
-		Location:       user.Location,
-		Bio:            user.Bio,
-		LastSeenAt:     user.LastSeenAt,
-		FollowersCount: int32(user.FollowersCount),
-		FollowingCount: int32(user.FollowingCount),
-		IsFollowing:    user.IsFollowing,
-		CreatedAt:      user.CreatedAt,
-		UpdatedAt:      user.UpdatedAt,
-	}
 }
