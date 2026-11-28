@@ -12,16 +12,17 @@ import (
 	"post-service/internal/repositories"
 
 	"cosmix/shared/core/eventbus"
+	"cosmix/shared/core/pagination"
 	postEvents "cosmix/shared/events/post"
 
 	"github.com/google/uuid"
 )
 
 type CommentService struct {
-	repo      *repositories.CommentRepository
-	postRepo  *repositories.PostRepository
-	userRepo  *repositories.PostUserRepository
-	rabbitCh  *amqp.Channel
+	repo     *repositories.CommentRepository
+	postRepo *repositories.PostRepository
+	userRepo *repositories.PostUserRepository
+	rabbitCh *amqp.Channel
 }
 
 func NewCommentService(
@@ -31,10 +32,10 @@ func NewCommentService(
 	rabbitCh *amqp.Channel,
 ) *CommentService {
 	return &CommentService{
-		repo:      repo,
-		postRepo:  postRepo,
-		userRepo:  userRepo,
-		rabbitCh:  rabbitCh,
+		repo:     repo,
+		postRepo: postRepo,
+		userRepo: userRepo,
+		rabbitCh: rabbitCh,
 	}
 }
 
@@ -131,11 +132,11 @@ func (svc *CommentService) CreateComment(ctx context.Context, postID uuid.UUID, 
 	return comment, nil
 }
 
-func (svc *CommentService) GetCommentsByPostID(ctx context.Context, postID uuid.UUID, viewerID uuid.UUID, params *dto.PaginationRequest) (*dto.CommentListResponse, error) {
+func (svc *CommentService) GetCommentsByPostID(ctx context.Context, postID uuid.UUID, viewerID uuid.UUID, params *pagination.Request) (*dto.CommentListResponse, error) {
 	return svc.repo.GetCommentsByPostID(ctx, postID, viewerID, params)
 }
 
-func (svc *CommentService) GetReplies(ctx context.Context, parentCommentID uuid.UUID, viewerID uuid.UUID, params *dto.PaginationRequest) (*dto.CommentListResponse, error) {
+func (svc *CommentService) GetReplies(ctx context.Context, parentCommentID uuid.UUID, viewerID uuid.UUID, params *pagination.Request) (*dto.CommentListResponse, error) {
 	return svc.repo.GetReplies(ctx, parentCommentID, viewerID, params)
 }
 

@@ -3,7 +3,11 @@ package repositories
 import (
 	"context"
 
+	"cosmix/shared/core/pagination"
+	"cosmix/shared/core/utils"
+
 	"post-service/internal/dto"
+	"post-service/internal/mapper"
 	"post-service/internal/models"
 
 	"github.com/google/uuid"
@@ -22,7 +26,7 @@ func NewCommentRepository(
 	}
 }
 
-func (repo *CommentRepository) GetCommentsByPostID(ctx context.Context, postID uuid.UUID, viewerID uuid.UUID, params *dto.PaginationRequest) (*dto.CommentListResponse, error) {
+func (repo *CommentRepository) GetCommentsByPostID(ctx context.Context, postID uuid.UUID, viewerID uuid.UUID, params *pagination.Request) (*dto.CommentListResponse, error) {
 	var comments []models.Comment
 
 	var totalCount int64
@@ -39,17 +43,17 @@ func (repo *CommentRepository) GetCommentsByPostID(ctx context.Context, postID u
 		Preload("User").
 		Where("post_id = ? AND parent_comment_id IS NULL", postID).
 		Limit(int(params.Limit)).
-		Offset(int((params.Page - 1) * params.Limit)).
+		Offset(int(pagination.Offset(params.Page, params.Limit))).
 		Order("created_at asc").
 		Find(&comments).
 		Error; err != nil {
 		return nil, err
 	}
 
-	return repo.buildCommentListResponse(ctx, comments, viewerID, params, int32(totalCount))
+	return repo.buildCommentListResponse(ctx, comments, viewerID, params, totalCount)
 }
 
-func (repo *CommentRepository) GetReplies(ctx context.Context, parentCommentID uuid.UUID, viewerID uuid.UUID, params *dto.PaginationRequest) (*dto.CommentListResponse, error) {
+func (repo *CommentRepository) GetReplies(ctx context.Context, parentCommentID uuid.UUID, viewerID uuid.UUID, params *pagination.Request) (*dto.CommentListResponse, error) {
 	var comments []models.Comment
 
 	var totalCount int64
@@ -66,32 +70,31 @@ func (repo *CommentRepository) GetReplies(ctx context.Context, parentCommentID u
 		Preload("User").
 		Where("parent_comment_id = ?", parentCommentID).
 		Limit(int(params.Limit)).
-		Offset(int((params.Page - 1) * params.Limit)).
+		Offset(int(pagination.Offset(params.Page, params.Limit))).
 		Order("created_at asc").
 		Find(&comments).
 		Error; err != nil {
 		return nil, err
 	}
 
-	return repo.buildCommentListResponse(ctx, comments, viewerID, params, int32(totalCount))
+	return repo.buildCommentListResponse(ctx, comments, viewerID, params, totalCount)
 }
 
-func (repo *CommentRepository) buildCommentListResponse(ctx context.Context, comments []models.Comment, viewerID uuid.UUID, params *dto.PaginationRequest, totalCount int32) (*dto.CommentListResponse, error) {
+func (repo *CommentRepository) buildCommentListResponse(ctx context.Context, comments []models.Comment, viewerID uuid.UUID, params *pagination.Request, totalCount int64) (*dto.CommentListResponse, error) {
 	likedCommentIDs, err := repo.getLikedCommentIDs(ctx, viewerID, comments)
 	if err != nil {
 		return nil, err
 	}
 
-	totalPages := (totalCount + params.Limit - 1) / params.Limit
+	totalPages := pagination.TotalPages(totalCount, params.Limit)
 
-	commentList := make([]dto.Comment, 0, len(comments))
-	for _, comment := range comments {
-		commentList = append(commentList, toComment(comment, likedCommentIDs[comment.ID], comment.UserID == viewerID))
-	}
+	commentList := utils.Map(comments, func(comment models.Comment) dto.Comment {
+		return mapper.CommentFromModel(comment, likedCommentIDs[comment.ID], comment.UserID == viewerID)
+	})
 
 	return &dto.CommentListResponse{
 		Comments: commentList,
-		Pagination: dto.PaginationResponse{
+		Pagination: pagination.Response{
 			Page:       params.Page,
 			Limit:      params.Limit,
 			TotalCount: totalCount,
@@ -129,35 +132,6 @@ func (repo *CommentRepository) getLikedCommentIDs(ctx context.Context, viewerID 
 	return liked, nil
 }
 
-func toComment(comment models.Comment, isLiked bool, isOwner bool) dto.Comment {
-	avatarURL := ""
-	if comment.User.AvatarURL != nil {
-		avatarURL = *comment.User.AvatarURL
-	}
-
-	return dto.Comment{
-		ID:              comment.ID,
-		PostID:          comment.PostID,
-		AuthorID:        comment.UserID,
-		ParentCommentID: comment.ParentCommentID,
-		Content:         comment.Content,
-		LikesCount:      comment.LikesCount,
-		RepliesCount:    comment.RepliesCount,
-		IsLiked:         isLiked,
-		IsOwner:         isOwner,
-		CreatedAt:       formatTime(comment.CreatedAt),
-		UpdatedAt:       formatTimePtr(comment.UpdatedAt),
-		User: dto.User{
-			ID:          comment.User.UserID,
-			Username:    comment.User.Username,
-			DisplayName: comment.User.DisplayName,
-			AvatarURL:   avatarURL,
-			CreatedAt:   formatTime(comment.User.CreatedAt),
-			UpdatedAt:   formatTimePtr(comment.User.UpdatedAt),
-		},
-	}
-}
-
 func (repo *CommentRepository) FindCommentByID(ctx context.Context, id uuid.UUID, viewerID uuid.UUID) (*dto.Comment, error) {
 	var comment models.Comment
 
@@ -174,7 +148,7 @@ func (repo *CommentRepository) FindCommentByID(ctx context.Context, id uuid.UUID
 		return nil, err
 	}
 
-	result := toComment(comment, likedCommentIDs[comment.ID], comment.UserID == viewerID)
+	result := mapper.CommentFromModel(comment, likedCommentIDs[comment.ID], comment.UserID == viewerID)
 	return &result, nil
 }
 

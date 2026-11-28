@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"cosmix/shared/core/pagination"
+
 	"post-service/internal/dto"
 	"post-service/internal/models"
 	"post-service/internal/repositories"
@@ -14,8 +16,8 @@ import (
 // type PostServiceInterface interface {
 // 	CreatePost(ctx context.Context, userID uuid.UUID, req *dto.CreatePostRequest) (*models.Post, error)
 // 	GetPostByID(ctx context.Context, id uuid.UUID) (*models.Post, error)
-// 	GetFeed(ctx context.Context, params *dto.PaginationRequest) (*dto.PostListResponse, error)
-// 	GetUserPosts(ctx context.Context, userID uuid.UUID, params *dto.PaginationRequest) (*dto.PostListResponse, error)
+// 	GetFeed(ctx context.Context, params *pagination.Request) (*dto.PostListResponse, error)
+// 	GetUserPosts(ctx context.Context, userID uuid.UUID, params *pagination.Request) (*dto.PostListResponse, error)
 // 	UpdatePost(ctx context.Context, id uuid.UUID, userID uuid.UUID, req *dto.UpdatePostRequest) (*models.Post, error)
 // 	DeletePost(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 // }
@@ -59,11 +61,11 @@ func (svc *PostService) GetPostByID(ctx context.Context, id uuid.UUID) (*models.
 	return svc.repo.FindByID(ctx, id)
 }
 
-func (svc *PostService) GetFeed(ctx context.Context, viewerID uuid.UUID, params *dto.PaginationRequest) (*dto.PostListResponse, error) {
+func (svc *PostService) GetFeed(ctx context.Context, viewerID uuid.UUID, params *pagination.Request) (*dto.PostListResponse, error) {
 	return svc.repo.GetFeed(ctx, viewerID, params)
 }
 
-func (svc *PostService) GetUserPosts(ctx context.Context, userID uuid.UUID, viewerID uuid.UUID, params *dto.PaginationRequest) (*dto.PostListResponse, error) {
+func (svc *PostService) GetUserPosts(ctx context.Context, userID uuid.UUID, viewerID uuid.UUID, params *pagination.Request) (*dto.PostListResponse, error) {
 	return svc.repo.GetUserPosts(ctx, userID, viewerID, params)
 }
 
