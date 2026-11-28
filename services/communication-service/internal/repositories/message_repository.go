@@ -3,6 +3,8 @@ package repositories
 import (
 	"context"
 
+	"cosmix/shared/core/pagination"
+
 	"communication-service/internal/dto"
 	"communication-service/internal/models"
 
@@ -54,7 +56,7 @@ func (repo *MessageRepository) CreateWithConversationUpdate(ctx context.Context,
 	})
 }
 
-func (repo *MessageRepository) ListByConversation(ctx context.Context, conversationID uuid.UUID, params dto.PaginationRequest) (*dto.MessageListResponse, error) {
+func (repo *MessageRepository) ListByConversation(ctx context.Context, conversationID uuid.UUID, params pagination.Request) (*dto.MessageListResponse, error) {
 	var totalCount int64
 
 	err := repo.db.
@@ -75,7 +77,7 @@ func (repo *MessageRepository) ListByConversation(ctx context.Context, conversat
 		Where("conversation_id = ?", conversationID).
 		Order("created_at DESC").
 		Limit(int(params.Limit)).
-		Offset(int((params.Page - 1) * params.Limit)).
+		Offset(int(pagination.Offset(params.Page, params.Limit))).
 		Find(&messages).Error
 
 	if err != nil {

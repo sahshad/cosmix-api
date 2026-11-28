@@ -2,10 +2,10 @@ package services
 
 import (
 	"context"
-	"strings"
 
 	"realtime-service/internal/realtime"
 
+	"cosmix/shared/core/utils"
 	chatEvents "cosmix/shared/events/chat"
 	postEvents "cosmix/shared/events/post"
 	userEvents "cosmix/shared/events/user"
@@ -33,7 +33,7 @@ func (svc *EventService) HandlePostLiked(ctx context.Context, event postEvents.P
 	}
 
 	actorName := nameOf(event.ActorDisplayName, event.ActorUsername)
-	postTitle := truncate(event.PostTitle, maxPostLikeLen)
+	postTitle := utils.Truncate(event.PostTitle, maxPostLikeLen)
 
 	svc.push(event.PostOwnerID, realtime.Notification{
 		Type:       "post.like",
@@ -55,8 +55,8 @@ func (svc *EventService) HandlePostCommented(ctx context.Context, event postEven
 	}
 
 	actorName := nameOf(event.ActorDisplayName, event.ActorUsername)
-	commentContent := truncate(event.Content, maxContentLength)
-	postTitle := truncate(event.PostTitle, maxPostTitleLen)
+	commentContent := utils.Truncate(event.Content, maxContentLength)
+	postTitle := utils.Truncate(event.PostTitle, maxPostTitleLen)
 
 	svc.push(event.PostOwnerID, realtime.Notification{
 		Type:       "post.comment",
@@ -78,8 +78,8 @@ func (svc *EventService) HandleCommentReplied(ctx context.Context, event postEve
 	}
 
 	actorName := nameOf(event.ActorDisplayName, event.ActorUsername)
-	replyContent := truncate(event.Content, maxContentLength)
-	postTitle := truncate(event.PostTitle, maxPostTitleLen)
+	replyContent := utils.Truncate(event.Content, maxContentLength)
+	postTitle := utils.Truncate(event.PostTitle, maxPostTitleLen)
 
 	svc.push(event.ParentCommentOwnerID, realtime.Notification{
 		Type:       "comment.reply",
@@ -101,8 +101,8 @@ func (svc *EventService) HandleCommentLiked(ctx context.Context, event postEvent
 	}
 
 	actorName := nameOf(event.ActorDisplayName, event.ActorUsername)
-	commentContent := truncate(event.CommentContent, maxContentLength)
-	postTitle := truncate(event.PostTitle, maxPostTitleLen)
+	commentContent := utils.Truncate(event.CommentContent, maxContentLength)
+	postTitle := utils.Truncate(event.PostTitle, maxPostTitleLen)
 
 	svc.push(event.CommentOwnerID, realtime.Notification{
 		Type:       "comment.like",
@@ -140,7 +140,7 @@ func (svc *EventService) HandleUserFollowed(ctx context.Context, event userEvent
 
 func (svc *EventService) HandleChatMessageSent(ctx context.Context, event chatEvents.ChatMessageSent) error {
 	sender := newActor(event.SenderID, event.SenderUsername, event.SenderDisplayName)
-	sender.AvatarURL = avatarURL(event.SenderAvatarURL)
+	sender.AvatarURL = utils.Deref(event.SenderAvatarURL)
 
 	message := realtime.ChatMessage{
 		MessageID:      event.MessageID.String(),
@@ -185,20 +185,4 @@ func nameOf(displayName, username string) string {
 	}
 
 	return "Someone"
-}
-
-func avatarURL(url *string) string {
-	if url == nil {
-		return ""
-	}
-
-	return *url
-}
-
-func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
-		return s
-	}
-
-	return strings.TrimSpace(s[:maxLen]) + "..."
 }

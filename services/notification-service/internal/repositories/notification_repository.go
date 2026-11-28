@@ -4,6 +4,9 @@ import (
 	"context"
 	"time"
 
+	"cosmix/shared/core/pagination"
+	"cosmix/shared/core/utils"
+
 	"notification-service/internal/dto"
 	"notification-service/internal/models"
 
@@ -23,7 +26,7 @@ func NewNotificationRepository(
 	}
 }
 
-func (repo *NotificationRepository) GetUserNotifications(ctx context.Context, userID uuid.UUID, params dto.PaginationRequest) (*dto.UserNotificationsResponse, error) {
+func (repo *NotificationRepository) GetUserNotifications(ctx context.Context, userID uuid.UUID, params pagination.Request) (*dto.UserNotificationsResponse, error) {
 	var notifications []models.Notification
 
 	var totalCount int64
@@ -40,18 +43,17 @@ func (repo *NotificationRepository) GetUserNotifications(ctx context.Context, us
 		Where("user_id = ?", userID).
 		Order("created_at DESC").
 		Limit(int(params.Limit)).
-		Offset(int((params.Page - 1) * params.Limit)).
+		Offset(int(pagination.Offset(params.Page, params.Limit))).
 		Find(&notifications).Error
 
 	if err != nil {
 		return nil, err
 	}
 
-	totalPages := (uint(totalCount) + params.Limit - 1) / params.Limit
+	totalPages := pagination.TotalPages(totalCount, params.Limit)
 
-	notificationList := make([]dto.NotificationList, 0, len(notifications))
-	for _, n := range notifications {
-		notificationList = append(notificationList, dto.NotificationList{
+	notificationList := utils.Map(notifications, func(n models.Notification) dto.NotificationList {
+		return dto.NotificationList{
 			ID:               n.ID,
 			UserID:           n.UserID,
 			ActorID:          n.ActorID,
@@ -66,15 +68,15 @@ func (repo *NotificationRepository) GetUserNotifications(ctx context.Context, us
 			ImageURL:         n.ImageURL,
 			ActionURL:        n.ActionURL,
 			IsRead:           n.IsRead,
-			ReadAt:           formatTimePtr(n.ReadAt),
-			CreatedAt:        n.CreatedAt.Format(time.RFC3339),
-		})
-	}
+			ReadAt:           utils.FormatPtrOptional(n.ReadAt),
+			CreatedAt:        utils.Format(n.CreatedAt),
+		}
+	})
 
-	return &dto.UserNotificationsResponse{Notifications: notificationList, Pagination: dto.PaginationResponse{
+	return &dto.UserNotificationsResponse{Notifications: notificationList, Pagination: pagination.Response{
 		Page:       params.Page,
 		Limit:      params.Limit,
-		TotalCount: uint(totalCount),
+		TotalCount: totalCount,
 		TotalPages: totalPages,
 	}}, nil
 }
@@ -107,12 +109,4 @@ func (repo *NotificationRepository) MarkAllAsRead(userID uuid.UUID) (int64, erro
 			"read_at": now,
 		})
 	return result.RowsAffected, result.Error
-}
-
-func formatTimePtr(t *time.Time) *string {
-	if t == nil {
-		return nil
-	}
-	s := t.Format(time.RFC3339)
-	return &s
 }

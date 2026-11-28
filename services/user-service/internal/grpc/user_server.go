@@ -7,6 +7,7 @@ import (
 	"user-service/internal/services"
 
 	appErr "cosmix/shared/core/errors"
+	"cosmix/shared/core/utils"
 	userpb "user-service/internal/grpc/generated"
 
 	"github.com/google/uuid"
@@ -35,7 +36,7 @@ func (srv *UserServer) GetProfile(ctx context.Context, req *userpb.GetProfileReq
 		return nil, err
 	}
 
-	viewerID, err := parseOptionalUUID(req.ViewerId)
+	viewerID, err := utils.ParseOptional(req.ViewerId)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +52,7 @@ func (srv *UserServer) GetProfile(ctx context.Context, req *userpb.GetProfileReq
 }
 
 func (srv *UserServer) GetProfileByUsername(ctx context.Context, req *userpb.GetProfileByUsernameRequest) (*userpb.UserProfileResponse, error) {
-	viewerID, err := parseOptionalUUID(req.ViewerId)
+	viewerID, err := utils.ParseOptional(req.ViewerId)
 	if err != nil {
 		return nil, err
 	}
@@ -211,11 +212,4 @@ func mapUser(user dto.UserResponse) *userpb.User {
 		CreatedAt:      user.CreatedAt,
 		UpdatedAt:      user.UpdatedAt,
 	}
-}
-
-func parseOptionalUUID(value string) (uuid.UUID, error) {
-	if value == "" {
-		return uuid.Nil, nil
-	}
-	return uuid.Parse(value)
 }

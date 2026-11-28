@@ -6,6 +6,8 @@ import (
 	"notification-service/internal/dto"
 	"notification-service/internal/services"
 
+	"cosmix/shared/core/pagination"
+
 	notificationpb "notification-service/internal/grpc/generated"
 
 	"github.com/google/uuid"
@@ -39,9 +41,9 @@ func (srv *NotificationServer) GetUserNotifications(ctx context.Context, req *no
 	result, err := srv.notificationService.GetUserNotifications(
 		ctx,
 		userID,
-		dto.PaginationRequest{
-			Page:  uint(req.Page),
-			Limit: uint(req.Limit),
+		pagination.Request{
+			Page:  int64(req.Page),
+			Limit: int64(req.Limit),
 		},
 	)
 	if err != nil {

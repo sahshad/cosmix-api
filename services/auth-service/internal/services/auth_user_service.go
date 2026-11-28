@@ -12,6 +12,7 @@ import (
 
 	"cosmix/shared/core/eventbus"
 	"cosmix/shared/core/rabbitmq"
+	sharedutils "cosmix/shared/core/utils"
 
 	appErr "cosmix/shared/core/errors"
 	authEvents "cosmix/shared/events/auth"
@@ -223,9 +224,9 @@ func (svc *AuthUserService) Login(ctx context.Context, input dto.LoginDTO) (*dto
 			Email:         authUser.Email,
 			IsActive:      authUser.IsActive,
 			EmailVerified: authUser.EmailVerified,
-			LastLoginAt:   formatTimePtr(authUser.LastLoginAt),
-			CreatedAt:     authUser.CreatedAt.Format(time.RFC3339),
-			UpdatedAt:     formatTimePtr(authUser.UpdatedAt),
+			LastLoginAt:   sharedutils.FormatPtr(authUser.LastLoginAt),
+			CreatedAt:     sharedutils.Format(authUser.CreatedAt),
+			UpdatedAt:     sharedutils.FormatPtr(authUser.UpdatedAt),
 		},
 	}, nil
 }
@@ -388,11 +389,4 @@ func (svc *AuthUserService) ResetPassword(ctx context.Context, req dto.ResetPass
 	}
 
 	return nil
-}
-
-func formatTimePtr(t *time.Time) string {
-	if t == nil {
-		return ""
-	}
-	return t.Format(time.RFC3339)
 }

@@ -6,8 +6,10 @@ import (
 	"communication-service/internal/dto"
 	"communication-service/internal/services"
 
-	apperrors "cosmix/shared/core/errors"
 	communicationpb "communication-service/internal/grpc/generated"
+	apperrors "cosmix/shared/core/errors"
+	"cosmix/shared/core/pagination"
+	"cosmix/shared/core/utils"
 
 	"github.com/google/uuid"
 )
@@ -340,36 +342,20 @@ func parseUUID(value string, field string) (uuid.UUID, error) {
 }
 
 func parseUUIDs(values []string, field string) ([]uuid.UUID, error) {
-	ids := make([]uuid.UUID, 0, len(values))
-
-	for _, value := range values {
-		id, err := parseUUID(value, field)
-		if err != nil {
-			return nil, err
-		}
-
-		ids = append(ids, id)
+	ids, err := utils.ParseMany(values)
+	if err != nil {
+		return nil, apperrors.NewBadRequest(field, "invalid "+field)
 	}
 
 	return ids, nil
 }
 
-func normalizePagination(page uint32, limit uint32) dto.PaginationRequest {
-	if page == 0 {
-		page = 1
-	}
+func normalizePagination(page uint32, limit uint32) pagination.Request {
+	page, limit = pagination.Normalize(page, limit, 20, 100)
 
-	if limit == 0 {
-		limit = 20
-	}
-
-	if limit > 100 {
-		limit = 100
-	}
-
-	return dto.PaginationRequest{
-		Page:  uint(page),
-		Limit: uint(limit),
+	return pagination.Request{
+		Page:  int64(page),
+		Limit: int64(limit),
 	}
 }
 
@@ -441,11 +427,11 @@ func toPbConversation(conversation *dto.Conversation) *communicationpb.Conversat
 	return result
 }
 
-func toPbPagination(pagination dto.PaginationResponse) *communicationpb.Pagination {
+func toPbPagination(p pagination.Response) *communicationpb.Pagination {
 	return &communicationpb.Pagination{
-		TotalCount: uint32(pagination.TotalCount),
-		Page:       uint32(pagination.Page),
-		Limit:      uint32(pagination.Limit),
-		TotalPages: uint32(pagination.TotalPages),
+		TotalCount: uint32(p.TotalCount),
+		Page:       uint32(p.Page),
+		Limit:      uint32(p.Limit),
+		TotalPages: uint32(p.TotalPages),
 	}
 }

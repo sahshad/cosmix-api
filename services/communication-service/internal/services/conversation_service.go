@@ -11,6 +11,7 @@ import (
 	"communication-service/internal/repositories"
 
 	apperrors "cosmix/shared/core/errors"
+	"cosmix/shared/core/pagination"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -318,7 +319,7 @@ func (svc *ConversationService) RemoveParticipant(
 	return nil
 }
 
-func (svc *ConversationService) List(ctx context.Context, userID uuid.UUID, params dto.PaginationRequest) (*dto.ConversationListResponse, error) {
+func (svc *ConversationService) List(ctx context.Context, userID uuid.UUID, params pagination.Request) (*dto.ConversationListResponse, error) {
 	return svc.repo.ListForUser(ctx, userID, params)
 }
 

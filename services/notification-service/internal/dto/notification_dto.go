@@ -1,6 +1,8 @@
 package dto
 
 import (
+	"cosmix/shared/core/pagination"
+
 	"github.com/google/uuid"
 )
 
@@ -25,17 +27,5 @@ type NotificationList struct {
 
 type UserNotificationsResponse struct {
 	Notifications []NotificationList
-	Pagination    PaginationResponse
-}
-
-type PaginationRequest struct {
-	Page  uint
-	Limit uint
-}
-
-type PaginationResponse struct {
-	TotalCount uint
-	Page       uint
-	Limit      uint
-	TotalPages uint
+	Pagination    pagination.Response
 }

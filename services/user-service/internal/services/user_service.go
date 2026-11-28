@@ -11,6 +11,7 @@ import (
 
 	"cosmix/shared/core/eventbus"
 	"cosmix/shared/core/rabbitmq"
+	"cosmix/shared/core/utils"
 
 	authEvents "cosmix/shared/events/auth"
 	userEvents "cosmix/shared/events/user"
@@ -195,33 +196,18 @@ func (svc *UserService) toResponse(profile *models.User, isFollowing bool) *dto.
 			IsPrivate:      profile.IsPrivate,
 			IsVerified:     profile.IsVerified,
 			IsActive:       profile.IsActive,
-			DateOfBirth:    formatTimePtr(profile.DateOfBirth),
+			DateOfBirth:    utils.FormatPtr(profile.DateOfBirth),
 			AvatarURL:      profile.AvatarURL,
 			CoverImageURL:  profile.CoverImageURL,
 			Website:        profile.Website,
 			Location:       profile.Location,
 			Bio:            profile.Bio,
-			LastSeenAt:     formatTimePtrOptional(profile.LastSeenAt),
+			LastSeenAt:     utils.FormatPtrOptional(profile.LastSeenAt),
 			FollowersCount: profile.FollowersCount,
 			FollowingCount: profile.FollowingCount,
 			IsFollowing:    isFollowing,
-			CreatedAt:      profile.CreatedAt.Format(time.RFC3339),
-			UpdatedAt:      formatTimePtr(profile.UpdatedAt),
+			CreatedAt:      utils.Format(profile.CreatedAt),
+			UpdatedAt:      utils.FormatPtr(profile.UpdatedAt),
 		},
 	}
-}
-
-func formatTimePtr(t *time.Time) string {
-	if t == nil {
-		return ""
-	}
-	return t.Format(time.RFC3339)
-}
-
-func formatTimePtrOptional(t *time.Time) *string {
-	if t == nil {
-		return nil
-	}
-	s := t.Format(time.RFC3339)
-	return &s
 }

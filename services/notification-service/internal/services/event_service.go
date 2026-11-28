@@ -2,11 +2,11 @@ package services
 
 import (
 	"context"
-	"strings"
 
 	"notification-service/internal/email"
 	"notification-service/internal/models"
 
+	"cosmix/shared/core/utils"
 	authEvents "cosmix/shared/events/auth"
 	postEvents "cosmix/shared/events/post"
 	userEvents "cosmix/shared/events/user"
@@ -104,17 +104,17 @@ func (svc *EventService) HandlePostLiked(ctx context.Context, event postEvents.P
 		actorName = "Someone"
 	}
 
-	postTitle := truncate(event.PostTitle, maxPostLikeLen)
+	postTitle := utils.Truncate(event.PostTitle, maxPostLikeLen)
 
 	notification := &models.Notification{
-		UserID:           event.PostOwnerID,
-		ActorID:          &event.ActorID,
-		Type:             "post.like",
-		Title:            actorName + " liked your post",
-		Body:             "\"" + postTitle + "\"",
-		EntityID:         &event.PostID,
-		EntityType:       strPtr("post"),
-		ActionURL:        strPtr("/posts/" + event.PostID.String()),
+		UserID:     event.PostOwnerID,
+		ActorID:    &event.ActorID,
+		Type:       "post.like",
+		Title:      actorName + " liked your post",
+		Body:       "\"" + postTitle + "\"",
+		EntityID:   &event.PostID,
+		EntityType: utils.Ptr("post"),
+		ActionURL:  utils.Ptr("/posts/" + event.PostID.String()),
 	}
 
 	return svc.NotificationSvc.Create(ctx, notification)
@@ -133,18 +133,18 @@ func (svc *EventService) HandlePostCommented(ctx context.Context, event postEven
 		actorName = "Someone"
 	}
 
-	commentContent := truncate(event.Content, maxContentLength)
-	postTitle := truncate(event.PostTitle, maxPostTitleLen)
+	commentContent := utils.Truncate(event.Content, maxContentLength)
+	postTitle := utils.Truncate(event.PostTitle, maxPostTitleLen)
 
 	notification := &models.Notification{
-		UserID:           event.PostOwnerID,
-		ActorID:          &event.ActorID,
-		Type:             "post.comment",
-		Title:            actorName + " commented on your post",
-		Body:             "\"" + commentContent + "\" on \"" + postTitle + "\"",
-		EntityID:         &event.PostID,
-		EntityType:       strPtr("post"),
-		ActionURL:        strPtr("/posts/" + event.PostID.String()),
+		UserID:     event.PostOwnerID,
+		ActorID:    &event.ActorID,
+		Type:       "post.comment",
+		Title:      actorName + " commented on your post",
+		Body:       "\"" + commentContent + "\" on \"" + postTitle + "\"",
+		EntityID:   &event.PostID,
+		EntityType: utils.Ptr("post"),
+		ActionURL:  utils.Ptr("/posts/" + event.PostID.String()),
 	}
 
 	return svc.NotificationSvc.Create(ctx, notification)
@@ -163,18 +163,18 @@ func (svc *EventService) HandleCommentReplied(ctx context.Context, event postEve
 		actorName = "Someone"
 	}
 
-	replyContent := truncate(event.Content, maxContentLength)
-	postTitle := truncate(event.PostTitle, maxPostTitleLen)
+	replyContent := utils.Truncate(event.Content, maxContentLength)
+	postTitle := utils.Truncate(event.PostTitle, maxPostTitleLen)
 
 	notification := &models.Notification{
-		UserID:           event.ParentCommentOwnerID,
-		ActorID:          &event.ActorID,
-		Type:             "comment.reply",
-		Title:            actorName + " replied to your comment",
-		Body:             "\"" + replyContent + "\" on \"" + postTitle + "\"",
-		EntityID:         &event.ReplyCommentID,
-		EntityType:       strPtr("comment"),
-		ActionURL:        strPtr("/posts/" + event.PostID.String()),
+		UserID:     event.ParentCommentOwnerID,
+		ActorID:    &event.ActorID,
+		Type:       "comment.reply",
+		Title:      actorName + " replied to your comment",
+		Body:       "\"" + replyContent + "\" on \"" + postTitle + "\"",
+		EntityID:   &event.ReplyCommentID,
+		EntityType: utils.Ptr("comment"),
+		ActionURL:  utils.Ptr("/posts/" + event.PostID.String()),
 	}
 
 	return svc.NotificationSvc.Create(ctx, notification)
@@ -193,18 +193,18 @@ func (svc *EventService) HandleCommentLiked(ctx context.Context, event postEvent
 		actorName = "Someone"
 	}
 
-	commentContent := truncate(event.CommentContent, maxContentLength)
-	postTitle := truncate(event.PostTitle, maxPostTitleLen)
+	commentContent := utils.Truncate(event.CommentContent, maxContentLength)
+	postTitle := utils.Truncate(event.PostTitle, maxPostTitleLen)
 
 	notification := &models.Notification{
-		UserID:           event.CommentOwnerID,
-		ActorID:          &event.ActorID,
-		Type:             "comment.like",
-		Title:            actorName + " liked your comment",
-		Body:             "\"" + commentContent + "\" on \"" + postTitle + "\"",
-		EntityID:         &event.CommentID,
-		EntityType:       strPtr("comment"),
-		ActionURL:        strPtr("/posts/" + event.PostID.String()),
+		UserID:     event.CommentOwnerID,
+		ActorID:    &event.ActorID,
+		Type:       "comment.like",
+		Title:      actorName + " liked your comment",
+		Body:       "\"" + commentContent + "\" on \"" + postTitle + "\"",
+		EntityID:   &event.CommentID,
+		EntityType: utils.Ptr("comment"),
+		ActionURL:  utils.Ptr("/posts/" + event.PostID.String()),
 	}
 
 	return svc.NotificationSvc.Create(ctx, notification)
@@ -220,26 +220,15 @@ func (svc *EventService) HandleUserFollowed(ctx context.Context, event userEvent
 	}
 
 	notification := &models.Notification{
-		UserID:           event.FollowingID,
-		ActorID:          &event.FollowerID,
-		Type:             "user.follow",
-		Title:            actorName + " started following you",
-		Body:             "",
-		EntityID:         &event.FollowerID,
-		EntityType:       strPtr("user"),
-		ActionURL:        strPtr("/users/" + event.FollowerUsername),
+		UserID:     event.FollowingID,
+		ActorID:    &event.FollowerID,
+		Type:       "user.follow",
+		Title:      actorName + " started following you",
+		Body:       "",
+		EntityID:   &event.FollowerID,
+		EntityType: utils.Ptr("user"),
+		ActionURL:  utils.Ptr("/users/" + event.FollowerUsername),
 	}
 
 	return svc.NotificationSvc.Create(ctx, notification)
-}
-
-func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
-		return s
-	}
-	return strings.TrimSpace(s[:maxLen]) + "..."
-}
-
-func strPtr(s string) *string {
-	return &s
 }

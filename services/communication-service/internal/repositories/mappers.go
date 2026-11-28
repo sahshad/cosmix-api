@@ -1,26 +1,21 @@
 package repositories
 
 import (
+	"cosmix/shared/core/pagination"
+	"cosmix/shared/core/utils"
+
 	"communication-service/internal/dto"
 	"communication-service/internal/models"
 
 	"github.com/google/uuid"
 )
 
-func avatarURL(url *string) string {
-	if url == nil {
-		return ""
-	}
-
-	return *url
-}
-
 func userDTO(user *models.CommunicationUser) dto.User {
 	return dto.User{
 		ID:          user.UserID,
 		Username:    user.Username,
 		DisplayName: user.DisplayName,
-		AvatarURL:   avatarURL(user.AvatarURL),
+		AvatarURL:   utils.Deref(user.AvatarURL),
 		IsVerified:  user.IsVerified,
 	}
 }
@@ -30,10 +25,10 @@ func participantDTO(participant *models.ConversationParticipant) dto.Participant
 		ID:          participant.UserID,
 		Username:    participant.User.Username,
 		DisplayName: participant.User.DisplayName,
-		AvatarURL:   avatarURL(participant.User.AvatarURL),
+		AvatarURL:   utils.Deref(participant.User.AvatarURL),
 		IsVerified:  participant.User.IsVerified,
 		Role:        participant.Role,
-		JoinedAt:    formatTime(participant.JoinedAt),
+		JoinedAt:    utils.Format(participant.JoinedAt),
 	}
 }
 
@@ -43,8 +38,8 @@ func messageDTO(message *models.Message) *dto.Message {
 		ConversationID: message.ConversationID,
 		SenderID:       message.SenderID,
 		Content:        message.Content,
-		CreatedAt:      formatTime(message.CreatedAt),
-		UpdatedAt:      formatTimePtr(message.UpdatedAt),
+		CreatedAt:      utils.Format(message.CreatedAt),
+		UpdatedAt:      utils.FormatPtr(message.UpdatedAt),
 		Sender:         userDTO(&message.Sender),
 	}
 }
@@ -52,7 +47,7 @@ func messageDTO(message *models.Message) *dto.Message {
 func messageReadReceiptDTO(receipt *models.MessageReadReceipt) dto.MessageReadReceipt {
 	return dto.MessageReadReceipt{
 		User:   userDTO(&receipt.User),
-		ReadAt: formatTime(receipt.ReadAt),
+		ReadAt: utils.Format(receipt.ReadAt),
 	}
 }
 
@@ -68,19 +63,14 @@ func conversationDTO(conversation *models.Conversation, unreadCount uint, userID
 		}
 	}
 
-	name := ""
-	if conversation.Name != nil {
-		name = *conversation.Name
-	}
-
 	result := &dto.Conversation{
 		ID:              conversation.ID,
 		Type:            conversation.Type,
-		Name:            name,
-		AvatarURL:       avatarURL(conversation.AvatarURL),
+		Name:            utils.Deref(conversation.Name),
+		AvatarURL:       utils.Deref(conversation.AvatarURL),
 		CreatedBy:       conversation.CreatedBy,
-		CreatedAt:       formatTime(conversation.CreatedAt),
-		UpdatedAt:       formatTimePtr(conversation.UpdatedAt),
+		CreatedAt:       utils.Format(conversation.CreatedAt),
+		UpdatedAt:       utils.FormatPtr(conversation.UpdatedAt),
 		Participants:    participants,
 		UnreadCount:     unreadCount,
 		CurrentUserRole: currentUserRole,
@@ -93,11 +83,11 @@ func conversationDTO(conversation *models.Conversation, unreadCount uint, userID
 	return result
 }
 
-func paginationResponse(totalCount int64, params dto.PaginationRequest) dto.PaginationResponse {
-	totalPages := (uint(totalCount) + params.Limit - 1) / params.Limit
+func paginationResponse(totalCount int64, params pagination.Request) pagination.Response {
+	totalPages := pagination.TotalPages(totalCount, params.Limit)
 
-	return dto.PaginationResponse{
-		TotalCount: uint(totalCount),
+	return pagination.Response{
+		TotalCount: totalCount,
 		Page:       params.Page,
 		Limit:      params.Limit,
 		TotalPages: totalPages,

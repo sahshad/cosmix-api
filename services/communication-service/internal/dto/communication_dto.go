@@ -1,6 +1,10 @@
 package dto
 
-import "github.com/google/uuid"
+import (
+	"cosmix/shared/core/pagination"
+
+	"github.com/google/uuid"
+)
 
 type User struct {
 	ID          uuid.UUID
@@ -52,26 +56,14 @@ type Conversation struct {
 
 type ConversationListResponse struct {
 	Conversations []Conversation
-	Pagination    PaginationResponse
+	Pagination    pagination.Response
 }
 
 type MessageListResponse struct {
 	Messages   []Message
-	Pagination PaginationResponse
+	Pagination pagination.Response
 }
 
 type MessageReadReceiptListResponse struct {
 	Receipts []MessageReadReceipt
-}
-
-type PaginationRequest struct {
-	Page  uint
-	Limit uint
-}
-
-type PaginationResponse struct {
-	TotalCount uint
-	Page       uint
-	Limit      uint
-	TotalPages uint
 }

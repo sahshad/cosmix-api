@@ -9,6 +9,7 @@ import (
 	"notification-service/internal/models"
 	"notification-service/internal/repositories"
 
+	"cosmix/shared/core/pagination"
 	authEvents "cosmix/shared/events/auth"
 
 	"github.com/google/uuid"
@@ -33,7 +34,7 @@ func (svc *NotificationService) Create(ctx context.Context, notification *models
 	return svc.repo.Create(ctx, notification)
 }
 
-func (svc *NotificationService) GetUserNotifications(ctx context.Context, userID uuid.UUID, paginationRequest dto.PaginationRequest) (*dto.UserNotificationsResponse, error) {
+func (svc *NotificationService) GetUserNotifications(ctx context.Context, userID uuid.UUID, paginationRequest pagination.Request) (*dto.UserNotificationsResponse, error) {
 	return svc.repo.GetUserNotifications(ctx, userID, paginationRequest)
 }
 

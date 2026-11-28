@@ -3,6 +3,8 @@ package repositories
 import (
 	"context"
 
+	"cosmix/shared/core/pagination"
+
 	"communication-service/internal/dto"
 	"communication-service/internal/models"
 
@@ -104,7 +106,7 @@ func (repo *ConversationRepository) GetForUser(ctx context.Context, conversation
 	return conversationDTO(&conversation, unreadCount, userID), nil
 }
 
-func (repo *ConversationRepository) ListForUser(ctx context.Context, userID uuid.UUID, params dto.PaginationRequest) (*dto.ConversationListResponse, error) {
+func (repo *ConversationRepository) ListForUser(ctx context.Context, userID uuid.UUID, params pagination.Request) (*dto.ConversationListResponse, error) {
 	var totalCount int64
 
 	err := repo.db.
@@ -130,7 +132,7 @@ func (repo *ConversationRepository) ListForUser(ctx context.Context, userID uuid
 		Order("conversations.last_message_at DESC NULLS LAST").
 		Order("conversations.created_at DESC").
 		Limit(int(params.Limit)).
-		Offset(int((params.Page - 1) * params.Limit)).
+		Offset(int(pagination.Offset(params.Page, params.Limit))).
 		Find(&conversations).Error
 
 	if err != nil {

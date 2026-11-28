@@ -12,7 +12,9 @@ import (
 
 	"cosmix/shared/core/errors"
 	"cosmix/shared/core/eventbus"
+	"cosmix/shared/core/pagination"
 	"cosmix/shared/core/rabbitmq"
+	"cosmix/shared/core/utils"
 	chatEvents "cosmix/shared/events/chat"
 
 	"github.com/google/uuid"
@@ -88,18 +90,18 @@ func (svc *MessageService) Send(ctx context.Context, conversationID uuid.UUID, s
 		ConversationID: message.ConversationID,
 		SenderID:       message.SenderID,
 		Content:        message.Content,
-		CreatedAt:      message.CreatedAt.Format(time.RFC3339),
+		CreatedAt:      utils.Format(message.CreatedAt),
 		Sender: dto.User{
 			ID:          sender.UserID,
 			Username:    sender.Username,
 			DisplayName: sender.DisplayName,
-			AvatarURL:   avatarURL(sender.AvatarURL),
+			AvatarURL:   utils.Deref(sender.AvatarURL),
 			IsVerified:  sender.IsVerified,
 		},
 	}, nil
 }
 
-func (svc *MessageService) List(ctx context.Context, conversationID uuid.UUID, userID uuid.UUID, params dto.PaginationRequest) (*dto.MessageListResponse, error) {
+func (svc *MessageService) List(ctx context.Context, conversationID uuid.UUID, userID uuid.UUID, params pagination.Request) (*dto.MessageListResponse, error) {
 	isParticipant, err := svc.conversationRepo.IsParticipant(ctx, conversationID, userID)
 	if err != nil {
 		return nil, err
@@ -192,10 +194,10 @@ func (svc *MessageService) GetReadReceipts(ctx context.Context, conversationID u
 				ID:          receipts[i].User.UserID,
 				Username:    receipts[i].User.Username,
 				DisplayName: receipts[i].User.DisplayName,
-				AvatarURL:   avatarURL(receipts[i].User.AvatarURL),
+				AvatarURL:   utils.Deref(receipts[i].User.AvatarURL),
 				IsVerified:  receipts[i].User.IsVerified,
 			},
-			ReadAt: receipts[i].ReadAt.Format(time.RFC3339),
+			ReadAt: utils.Format(receipts[i].ReadAt),
 		})
 	}
 
@@ -237,12 +239,4 @@ func (svc *MessageService) publishMessageSent(ctx context.Context, message *mode
 	}
 
 	_ = eventbus.Publish(ctx, svc.rabbitCh, rabbitmq.ExchangeEvents, rabbitmq.ChatMessageSent, event)
-}
-
-func avatarURL(url *string) string {
-	if url == nil {
-		return ""
-	}
-
-	return *url
 }
